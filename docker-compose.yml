@@ -1,0 +1,36 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: syncspace-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - syncspace_mongo_data:/data/db
+
+  server:
+    build: ./server
+    container_name: syncspace-server
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      MONGODB_URI: mongodb://mongo:27017/syncspace
+      JWT_SECRET: ${JWT_SECRET:-replace-with-production-secret}
+      CLIENT_URL: http://localhost:5173
+    depends_on:
+      - mongo
+
+  client:
+    build: ./client
+    container_name: syncspace-client
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - server
+
+volumes:
+  syncspace_mongo_data:
